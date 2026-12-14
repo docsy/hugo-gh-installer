@@ -12,7 +12,7 @@ import path from 'node:path';
 export const system = process.platform;
 export const arch = process.arch === 'x64' ? 'amd64' : process.arch;
 
-// The one archive that a release of today has for this system.
+// The archive that a stand-in release has for this system by default.
 export const archiveOfThisSystem =
   system === 'darwin' ? 'darwin-universal.pkg' : `${system}-${arch}.tar.gz`;
 

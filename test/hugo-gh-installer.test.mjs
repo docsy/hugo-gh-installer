@@ -292,7 +292,14 @@ test("hugo-gh-installer unpacks with the system's tool, not a dependency's comma
 });
 
 const linesOf = (text) => text.trim().split('\n');
-const waitsNamedIn = (lines) => lines.map((line) => line.match(/\d+ s\b/)?.[0]);
+// The waits that the command announces, in seconds, and the ones that it asks
+// the clock for, in milliseconds.
+const announcedWaits = (stderr) =>
+  [...stderr.matchAll(/Trying again in (\d+) s\./g)].map(([, s]) => Number(s));
+const clockWaits = (stderr) =>
+  [...stderr.matchAll(/stand-in clock: a wait of (\d+) ms/g)].map(([, ms]) =>
+    Number(ms),
+  );
 
 test('hugo-gh-installer makes a failed request again, for the checksums file as for the archive', (t) => {
   const cwd = makeFolder(t);
@@ -305,9 +312,14 @@ test('hugo-gh-installer makes a failed request again, for the checksums file as 
 
   assert.equal(installRun.status, 0, 'run succeeds');
   assert.deepEqual(
-    waitsNamedIn(linesOf(installRun.stderr)),
-    ['1 s', '5 s', '1 s'],
+    announcedWaits(installRun.stderr),
+    [1, 5, 1],
     'standard error has a line for each failed try, with its wait',
+  );
+  assert.deepEqual(
+    clockWaits(installRun.stderr),
+    [1000, 5000, 1000],
+    'each wait is the one announced',
   );
 });
 
@@ -321,13 +333,16 @@ test('hugo-gh-installer gives up on a request that keeps failing, and gives the 
   });
 
   assert.equal(failedRun.status, 1, 'run fails');
-  const lines = linesOf(failedRun.stderr);
   assert.deepEqual(
-    waitsNamedIn(lines.slice(0, -1)),
-    ['1 s', '5 s', '10 s'],
+    clockWaits(failedRun.stderr),
+    [1000, 5000, 10000],
     'request is made again three times, after waits of 1, 5 and 10 s',
   );
-  assert.match(lines.at(-1), /503/, 'last line gives the cause');
+  assert.match(
+    linesOf(failedRun.stderr).at(-1),
+    /503/,
+    'last line gives the cause',
+  );
 });
 
 test('hugo-gh-installer takes a status of 404 as final', (t) => {
@@ -369,8 +384,7 @@ test('hugo-gh-installer runs by its name, as npm links it in a project', (t) => 
     path.join(bin, 'hugo-gh-installer'),
   );
 
-  // Run the way an npm script does: with the project's `node_modules/.bin`
-  // first on `PATH`.
+  // Run the way an npm script does.
   const installRun = spawnSync('hugo-gh-installer', [version], {
     cwd: project,
     encoding: 'utf8',
@@ -394,6 +408,7 @@ test('the package holds its command, its manifest, its license and its readme', 
     cwd: packageRoot,
     encoding: 'utf8',
   });
+  assert.equal(packRun.status, 0, `npm pack succeeds\n${packRun.stderr}`);
   const [{ files }] = JSON.parse(packRun.stdout);
 
   assert.deepEqual(
@@ -412,6 +427,7 @@ test('hugo-gh-installer installs, from GitHub, a Hugo that answers the version a
     { cwd, encoding: 'utf8' },
   );
 
+  assert.equal(installRun.status, 0, `run succeeds\n${installRun.stderr}`);
   const versionRun = spawnSync(installRun.stdout.trim(), ['version'], {
     encoding: 'utf8',
   });
