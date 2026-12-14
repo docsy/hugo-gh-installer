@@ -12,7 +12,8 @@ import {
   system,
 } from './stand-in-release.mjs';
 
-const command = path.join(import.meta.dirname, '../hugo-gh-installer.mjs');
+const packageRoot = path.join(import.meta.dirname, '..');
+const command = path.join(packageRoot, 'hugo-gh-installer.mjs');
 const version = '0.160.1';
 
 // A new folder, removed when the test ends. Its real path, since the command
@@ -265,5 +266,80 @@ test('hugo-gh-installer takes a status of 404 as final', (t) => {
     linesOf(failedRun.stderr).map((line) => /404/.test(line)),
     [true],
     'standard error is one line, which names the status',
+  );
+});
+
+test('hugo-gh-installer runs by its name, as npm links it in a project', (t) => {
+  const project = makeFolder(t);
+  // The package as npm installs it: its files, and its command linked in
+  // `node_modules/.bin`.
+  // FIXME: a link, so not for Windows, where npm writes a script per command.
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(packageRoot, 'package.json'), 'utf8'),
+  );
+  const installedPackage = path.join(project, 'node_modules', manifest.name);
+  const bin = path.join(project, 'node_modules/.bin');
+  fs.mkdirSync(installedPackage, { recursive: true });
+  fs.mkdirSync(bin);
+  for (const file of ['package.json', ...manifest.files]) {
+    fs.cpSync(path.join(packageRoot, file), path.join(installedPackage, file));
+  }
+  const script = manifest.bin['hugo-gh-installer'];
+  fs.chmodSync(path.join(installedPackage, script), 0o755);
+  fs.symlinkSync(
+    path.join('..', manifest.name, script),
+    path.join(bin, 'hugo-gh-installer'),
+  );
+
+  // Run the way an npm script does: with the project's `node_modules/.bin`
+  // first on `PATH`.
+  const installRun = spawnSync('hugo-gh-installer', [version], {
+    cwd: project,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: [bin, process.env.PATH].join(path.delimiter),
+      NODE_OPTIONS: `--import=${import.meta.resolve('./stand-in-network.mjs')}`,
+      STAND_IN_RELEASE: makeRelease(t),
+    },
+  });
+
+  assert.equal(
+    installRun.stdout,
+    `${path.join(bin, 'hugo')}\n`,
+    "printed path is in the project's `node_modules/.bin`",
+  );
+});
+
+test('the package holds its command, its manifest, its license and its readme', () => {
+  const packRun = spawnSync('npm', ['pack', '--dry-run', '--json'], {
+    cwd: packageRoot,
+    encoding: 'utf8',
+  });
+  const [{ files }] = JSON.parse(packRun.stdout);
+
+  assert.deepEqual(
+    files.map((file) => file.path).sort(),
+    ['LICENSE', 'README.md', 'hugo-gh-installer.mjs', 'package.json'],
+    'packed files are the command, the manifest, the license and the readme',
+  );
+});
+
+test('hugo-gh-installer installs, from GitHub, a Hugo that answers the version asked for', (t) => {
+  const cwd = makeFolder(t);
+
+  const installRun = spawnSync(
+    process.execPath,
+    [command, version, '-d', '.'],
+    { cwd, encoding: 'utf8' },
+  );
+
+  const versionRun = spawnSync(installRun.stdout.trim(), ['version'], {
+    encoding: 'utf8',
+  });
+  assert.match(
+    versionRun.stdout ?? '',
+    new RegExp(`v${version.replaceAll('.', '\\.')}(?!\\d)`),
+    `Hugo at the printed path is v${version}`,
   );
 });

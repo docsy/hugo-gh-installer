@@ -7,6 +7,9 @@
   "bin": {
     "hugo-gh-installer": "hugo-gh-installer.mjs"
   },
+  "files": [
+    "hugo-gh-installer.mjs"
+  ],
   "engines": {
     "node": ">=26"
   },

@@ -2,6 +2,29 @@
 
 Installs a named version of [Hugo][] by fetching it from Hugo's GitHub releases.
 
+```sh
+hugo-gh-installer VERS [-d DIR]
+```
+
+- _`VERS`_ is the Hugo version, as `X.Y.Z`.
+- _`DIR`_ is the folder that gets the binary. Without `-d`, that is
+  `node_modules/.bin` under the current folder, which puts `hugo` on the `PATH`
+  of the project's npm scripts.
+
+The command gets the archive that the release has for the system it runs on, and
+checks it against its SHA-256 in the release's checksums file. It then puts
+Hugo's own binary in the folder, in place of an earlier one, and prints the
+binary's path.
+
+In an npm script, call the command by its name. In a shell, name the package
+too:
+
+```sh
+npx --no --package=@docsy/hugo-gh-installer -- hugo-gh-installer VERS
+```
+
+It needs Node.js 26 or later, and the system's `tar`; on macOS, `pkgutil`.
+
 Work in progress: nothing is published to npm yet.
 
 [Hugo]: https://gohugo.io
