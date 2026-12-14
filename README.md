@@ -16,8 +16,8 @@ checks it against its SHA-256 in the release's checksums file. It then puts
 Hugo's own binary in the folder, in place of an earlier one, and prints the
 binary's path.
 
-Call it through `npx --no`, by the package's name, in an npm script as in a
-shell:
+In an npm script, call the command by its name. In a shell, call it through
+`npx --no`, by the package's name:
 
 ```sh
 npx --no -- @docsy/hugo-gh-installer VERS
