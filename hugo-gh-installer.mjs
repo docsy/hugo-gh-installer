@@ -11,11 +11,12 @@ const usage = `Usage: hugo-gh-installer VERS [-d DIR]
   -d DIR  the folder that gets the binary (default: node_modules/.bin)`;
 
 const args = process.argv.slice(2);
-let dir = 'node_modules/.bin';
-const flag = args.indexOf('-d');
-if (flag >= 0) [, dir] = args.splice(flag, 2);
-const [version = ''] = args;
-if (args.length !== 1 || !/^\d+\.\d+\.\d+$/.test(version) || !dir) {
+const [version = '', flag, dirGiven = 'node_modules/.bin'] = args;
+const formIsOk =
+  args.length === 1 ||
+  // A folder whose name starts with a dash is written as `./-name`.
+  (args.length === 3 && flag === '-d' && /^[^-]/.test(dirGiven));
+if (!formIsOk || !/^\d+\.\d+\.\d+$/.test(version)) {
   console.error(usage);
   process.exit(1);
 }
@@ -99,9 +100,11 @@ if (sha256 !== sha256Of.get(archive)) {
 }
 
 // Unpacked beside its place, then renamed into it: Hugo appears there whole,
-// or what was there stays.
+// or what was there stays. The folder by its real path, so that every step
+// means the folder that was made, whatever links and `..` the given path has.
 const binary = onWindows ? 'hugo.exe' : 'hugo';
-fs.mkdirSync(dir, { recursive: true });
+fs.mkdirSync(dirGiven, { recursive: true });
+const dir = fs.realpathSync.native(dirGiven);
 const workFolder = fs.mkdtempSync(path.join(dir, 'hugo-gh-installer-'));
 try {
   const archivePath = path.join(workFolder, archive);
@@ -140,7 +143,16 @@ try {
   }
   fs.renameSync(unpackedBinary, path.join(dir, binary));
 } finally {
-  fs.rmSync(workFolder, { recursive: true });
+  // Hugo is in place by now, or the run has failed already: a work folder
+  // that stays is not a failure of its own.
+  try {
+    fs.rmSync(workFolder, { recursive: true });
+  } catch (error) {
+    const { message } = /** @type {Error} */ (error);
+    console.error(
+      `hugo-gh-installer: could not remove ${workFolder}: ${message}`,
+    );
+  }
 }
 
-console.log(path.resolve(dir, binary));
+console.log(path.join(dir, binary));

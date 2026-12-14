@@ -37,12 +37,21 @@ const makeRelease = (t, archives) => {
 // (`stand-in-network.mjs`).
 const run = (
   args,
-  { cwd, release = '', outcomes = [], env = process.env } = {},
+  {
+    cwd,
+    release = '',
+    outcomes = [],
+    failingCleanup = false,
+    env = process.env,
+  } = {},
 ) =>
   spawnSync(
     process.execPath,
     [
       ...['--import', import.meta.resolve('./stand-in-network.mjs')],
+      ...(failingCleanup
+        ? ['--import', import.meta.resolve('./stand-in-failing-cleanup.mjs')]
+        : []),
       ...[command, ...args],
     ],
     {
@@ -67,6 +76,9 @@ test('hugo-gh-installer shows its usage for arguments that it does not take', ()
     ['0.160.1', '0.161.0'],
     ['0.160.1', '--extended'],
     ['0.160.1', '-d'],
+    ['-d', 'out', '0.160.1'],
+    ['0.160.1', '-d', '--extended'],
+    ['0.160.1', '-d', '-d'],
   ];
   for (const args of argumentLists) {
     const refusedRun = run(args);
@@ -121,6 +133,72 @@ test('hugo-gh-installer puts Hugo in `node_modules/.bin` of the current folder b
     fs.readdirSync(path.dirname(hugo)),
     ['hugo'],
     'folder holds Hugo alone',
+  );
+});
+
+test('hugo-gh-installer puts Hugo in the folder that it made, through a link and `..`', (t) => {
+  const cwd = makeFolder(t);
+  fs.mkdirSync(path.join(cwd, 'group/src'), { recursive: true });
+  fs.symlinkSync('group/src', path.join(cwd, 'current'));
+  fs.mkdirSync(path.join(cwd, 'out'));
+  const hugo = path.join(cwd, 'group/out/hugo');
+
+  const installRun = run([version, '-d', 'current/../out'], {
+    cwd,
+    release: makeRelease(t),
+  });
+
+  assert.equal(
+    installRun.stdout,
+    `${hugo}\n`,
+    "printed path is the made folder's real one",
+  );
+  assert.equal(
+    whatHugoSays(hugo),
+    `stand-in Hugo from ${archiveOfThisSystem}`,
+    "binary there is the Hugo of the release's archive",
+  );
+  assert.deepEqual(
+    fs.readdirSync(path.join(cwd, 'out')),
+    [],
+    'folder of that name in the current folder is left alone',
+  );
+});
+
+test('hugo-gh-installer takes a folder whose name starts with a dash, written as `./-name`', (t) => {
+  const cwd = makeFolder(t);
+
+  const installRun = run([version, '-d', './-docs'], {
+    cwd,
+    release: makeRelease(t),
+  });
+
+  assert.equal(
+    installRun.stdout,
+    `${path.join(cwd, '-docs/hugo')}\n`,
+    'printed path is in the folder',
+  );
+});
+
+test('hugo-gh-installer succeeds when Hugo is in place and the cleanup alone fails', (t) => {
+  const cwd = makeFolder(t);
+
+  const installRun = run([version, '-d', '.'], {
+    cwd,
+    release: makeRelease(t),
+    failingCleanup: true,
+  });
+
+  assert.equal(installRun.status, 0, 'run succeeds');
+  assert.equal(
+    installRun.stdout,
+    `${path.join(cwd, 'hugo')}\n`,
+    "standard output is the binary's path",
+  );
+  assert.match(
+    installRun.stderr,
+    /could not remove/,
+    'standard error names what was left',
   );
 });
 
