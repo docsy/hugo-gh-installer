@@ -33,9 +33,10 @@ In an npm script, call the command by its name. In a shell, call it through
 npx --no -- @docsy/hugo-gh-installer VERS
 ```
 
-With `--no`, npx installs nothing when the project does not have the package:
-the call fails.
+With `--no`, npx never installs the package: it runs a copy that is already
+installed, or the call fails.
 
-It needs Node.js 24 or later, and the system's `tar`; on macOS, `pkgutil`.
+The command needs Node.js 24 or later, and the system's `tar`; on macOS,
+`pkgutil`.
 
 [Hugo]: https://gohugo.io
