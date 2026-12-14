@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 // @ts-check
 
+import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
 const usage = `Usage: hugo-gh-installer VERS [-d DIR]
   VERS    the Hugo version to install, as X.Y.Z
   -d DIR  the folder that gets the binary (default: node_modules/.bin)`;
@@ -9,8 +14,115 @@ const args = process.argv.slice(2);
 let dir = 'node_modules/.bin';
 const flag = args.indexOf('-d');
 if (flag >= 0) [, dir] = args.splice(flag, 2);
-const [version] = args;
+const [version = ''] = args;
 if (args.length !== 1 || !/^\d+\.\d+\.\d+$/.test(version) || !dir) {
   console.error(usage);
   process.exit(1);
 }
+
+/**
+ * Ends the run as a failure.
+ *
+ * @param {string} cause
+ * @returns {never}
+ */
+function fail(cause) {
+  console.error(`hugo-gh-installer: ${cause}`);
+  process.exit(1);
+}
+
+/**
+ * Gets a file of the release.
+ *
+ * @param {string} name
+ */
+async function request(name) {
+  const url = `https://github.com/gohugoio/hugo/releases/download/v${version}/${name}`;
+  const response = await fetch(url);
+  if (!response.ok) fail(`${url}: status ${response.status}`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+// Each line of the checksums file is a SHA-256, two spaces, and an archive's
+// name.
+const checksums = (await request(`hugo_${version}_checksums.txt`)).toString();
+const sha256Of = new Map(
+  checksums
+    .trim()
+    .split('\n')
+    .map((line) => {
+      const [sha256, name] = line.split(/\s+/);
+      return [name, sha256];
+    }),
+);
+
+// A release names a system and an architecture as Go does. On macOS, the
+// universal archive serves a machine whose architecture has none of its own.
+const onWindows = process.platform === 'win32';
+const system = onWindows ? 'windows' : process.platform;
+const arch = process.arch === 'x64' ? 'amd64' : process.arch;
+const wanted = [
+  `${system}-${arch}`,
+  ...(system === 'darwin' ? ['darwin-universal'] : []),
+].flatMap((systemAndArch) =>
+  ['.tar.gz', '.zip', '.pkg'].map(
+    (type) => `hugo_${version}_${systemAndArch}${type}`,
+  ),
+);
+const archive = wanted.find((name) => sha256Of.has(name));
+if (!archive) {
+  fail(`Hugo ${version}'s release has none of: ${wanted.join(', ')}`);
+}
+
+const bytes = await request(archive);
+const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+if (sha256 !== sha256Of.get(archive)) {
+  fail(`${archive} does not match its SHA-256 in the release's checksums file`);
+}
+
+// Unpacked beside its place, then renamed into it: Hugo appears there whole,
+// or what was there stays.
+const binary = onWindows ? 'hugo.exe' : 'hugo';
+fs.mkdirSync(dir, { recursive: true });
+const workFolder = fs.mkdtempSync(path.join(dir, 'hugo-gh-installer-'));
+try {
+  const archivePath = path.join(workFolder, archive);
+  fs.writeFileSync(archivePath, bytes);
+  // For a tool called by name: a `PATH` without the commands of the project's
+  // dependencies, which npm puts first.
+  const withSystemPath = {
+    env: {
+      ...process.env,
+      PATH: (process.env.PATH ?? '')
+        .split(path.delimiter)
+        .filter((folder) => !folder.endsWith('node_modules/.bin'))
+        .join(path.delimiter),
+    },
+  };
+  let unpackedBinary = path.join(workFolder, binary);
+  if (archive.endsWith('.pkg')) {
+    const unpackedFolder = path.join(workFolder, 'pkg');
+    execFileSync(
+      'pkgutil',
+      ['--expand-full', archivePath, unpackedFolder],
+      withSystemPath,
+    );
+    unpackedBinary = path.join(unpackedFolder, 'Payload', binary);
+  } else {
+    // On Windows, the system's own `tar`, by its path: it reads a `.zip`,
+    // which another `tar` on `PATH`, such as Git's, does not.
+    const tar = onWindows
+      ? path.join(process.env.SystemRoot ?? 'C:/Windows', 'System32/tar.exe')
+      : 'tar';
+    execFileSync(
+      tar,
+      ['-xf', archivePath, '-C', workFolder, binary],
+      withSystemPath,
+    );
+  }
+  fs.renameSync(unpackedBinary, path.join(dir, binary));
+} finally {
+  fs.rmSync(workFolder, { recursive: true });
+}
+
+console.log(path.resolve(dir, binary));
