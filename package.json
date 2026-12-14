@@ -4,7 +4,13 @@
   "description": "Installs a named Hugo version by fetching it from Hugo's GitHub releases",
   "license": "Apache-2.0",
   "repository": "github:docsy/hugo-gh-installer",
+  "bin": {
+    "hugo-gh-installer": "hugo-gh-installer.mjs"
+  },
   "engines": {
     "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.mjs\""
   }
 }
