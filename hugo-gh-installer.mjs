@@ -32,15 +32,33 @@ function fail(cause) {
 }
 
 /**
- * Gets a file of the release.
+ * Gets a file of the release. A request that fails for a cause that may pass
+ * is made again, after each of the waits.
  *
  * @param {string} name
  */
 async function request(name) {
   const url = `https://github.com/gohugoio/hugo/releases/download/v${version}/${name}`;
-  const response = await fetch(url);
-  if (!response.ok) fail(`${url}: status ${response.status}`);
-  return Buffer.from(await response.arrayBuffer());
+  const waitsInSeconds = [1, 5, 10];
+  for (let failedTries = 0; ; failedTries++) {
+    let cause;
+    let mayPass = true;
+    try {
+      const response = await fetch(url);
+      if (response.ok) return Buffer.from(await response.arrayBuffer());
+      cause = `status ${response.status}`;
+      mayPass = response.status >= 500 || [408, 429].includes(response.status);
+    } catch (error) {
+      const { message, cause: inner } = /** @type {Error} */ (error);
+      cause = inner instanceof Error ? inner.message : message;
+    }
+    const wait = waitsInSeconds[failedTries];
+    if (!mayPass || wait === undefined) fail(`${url}: ${cause}`);
+    console.error(
+      `hugo-gh-installer: ${url}: ${cause}. Trying again in ${wait} s.`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, wait * 1000));
+  }
 }
 
 // Each line of the checksums file is a SHA-256, two spaces, and an archive's

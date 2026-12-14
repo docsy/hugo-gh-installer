@@ -34,14 +34,25 @@ const makeRelease = (t, archives) => {
 
 // Runs the command in `cwd`, with stand-ins for the network and the clock
 // (`stand-in-network.mjs`).
-const run = (args, { cwd, release = '', env = process.env } = {}) =>
+const run = (
+  args,
+  { cwd, release = '', outcomes = [], env = process.env } = {},
+) =>
   spawnSync(
     process.execPath,
     [
       ...['--import', import.meta.resolve('./stand-in-network.mjs')],
       ...[command, ...args],
     ],
-    { cwd, encoding: 'utf8', env: { ...env, STAND_IN_RELEASE: release } },
+    {
+      cwd,
+      encoding: 'utf8',
+      env: {
+        ...env,
+        STAND_IN_RELEASE: release,
+        STAND_IN_OUTCOMES: JSON.stringify(outcomes),
+      },
+    },
   );
 
 const whatHugoSays = (hugo) =>
@@ -198,5 +209,61 @@ test("hugo-gh-installer unpacks with the system's tool, not a dependency's comma
     whatHugoSays(path.join(bin, 'hugo')),
     `stand-in Hugo from ${archiveOfThisSystem}`,
     "binary is the Hugo of the release's archive",
+  );
+});
+
+const linesOf = (text) => text.trim().split('\n');
+const waitsNamedIn = (lines) => lines.map((line) => line.match(/\d+ s\b/)?.[0]);
+
+test('hugo-gh-installer makes a failed request again, for the checksums file as for the archive', (t) => {
+  const cwd = makeFolder(t);
+
+  const installRun = run([version], {
+    cwd,
+    release: makeRelease(t),
+    outcomes: ['no response', 503, null, 429],
+  });
+
+  assert.equal(installRun.status, 0, 'run succeeds');
+  assert.deepEqual(
+    waitsNamedIn(linesOf(installRun.stderr)),
+    ['1 s', '5 s', '1 s'],
+    'standard error has a line for each failed try, with its wait',
+  );
+});
+
+test('hugo-gh-installer gives up on a request that keeps failing, and gives the cause', (t) => {
+  const cwd = makeFolder(t);
+
+  const failedRun = run([version], {
+    cwd,
+    release: makeRelease(t),
+    outcomes: [503, 503, 503, 503],
+  });
+
+  assert.equal(failedRun.status, 1, 'run fails');
+  const lines = linesOf(failedRun.stderr);
+  assert.deepEqual(
+    waitsNamedIn(lines.slice(0, -1)),
+    ['1 s', '5 s', '10 s'],
+    'request is made again three times, after waits of 1, 5 and 10 s',
+  );
+  assert.match(lines.at(-1), /503/, 'last line gives the cause');
+});
+
+test('hugo-gh-installer takes a status of 404 as final', (t) => {
+  const cwd = makeFolder(t);
+
+  const failedRun = run([version], {
+    cwd,
+    release: makeRelease(t),
+    outcomes: [404],
+  });
+
+  assert.equal(failedRun.status, 1, 'run fails');
+  assert.deepEqual(
+    linesOf(failedRun.stderr).map((line) => /404/.test(line)),
+    [true],
+    'standard error is one line, which names the status',
   );
 });

@@ -1,8 +1,9 @@
 // Test support, not a test: loaded before the command by Node's `--import`, it
 // answers `fetch` in place of the network, and ends every wait at once. Each
-// request first gets the next outcome listed in `STAND_IN_OUTCOMES`: a status,
-// or `no response`. Once the list is used up, a request gets the file of its
-// name in the folder `STAND_IN_RELEASE`, or a 404.
+// request gets the next outcome listed in `STAND_IN_OUTCOMES`: a status,
+// `no response`, or `null` for the file of its name in the folder
+// `STAND_IN_RELEASE`. Once the list is used up, every request gets its file, or
+// a 404 when the folder has none.
 
 import fs from 'node:fs';
 import path from 'node:path';
