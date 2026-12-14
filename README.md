@@ -23,7 +23,7 @@ too:
 npx --no --package=@docsy/hugo-gh-installer -- hugo-gh-installer VERS
 ```
 
-It needs Node.js 26 or later, and the system's `tar`; on macOS, `pkgutil`.
+It needs Node.js 24 or later, and the system's `tar`; on macOS, `pkgutil`.
 
 Work in progress: nothing is published to npm yet.
 
