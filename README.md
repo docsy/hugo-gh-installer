@@ -16,12 +16,14 @@ checks it against its SHA-256 in the release's checksums file. It then puts
 Hugo's own binary in the folder, in place of an earlier one, and prints the
 binary's path.
 
-In an npm script, call the command by its name. In a shell, name the package
-too:
+Call it through `npx --no`, by the package's name, in an npm script as in a
+shell:
 
 ```sh
-npx --no --package=@docsy/hugo-gh-installer -- hugo-gh-installer VERS
+npx --no -- @docsy/hugo-gh-installer VERS
 ```
+
+With `--no`, npx fetches nothing when the project does not have the package.
 
 It needs Node.js 24 or later, and the system's `tar`; on macOS, `pkgutil`.
 
