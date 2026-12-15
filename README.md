@@ -17,13 +17,10 @@ checks it against its SHA-256 in the release's checksums file. It then puts
 Hugo's own binary in the folder, in place of an earlier one, and prints the
 binary's path.
 
-The package is not on npm yet. Until it is, a project takes it as a dev
-dependency from this repository, where _`REF`_ is a tag or a commit:
+Add the package to a project as a dev dependency:
 
-```json
-"devDependencies": {
-  "@docsy/hugo-gh-installer": "github:docsy/hugo-gh-installer#REF"
-}
+```sh
+npm install --save-dev --save-exact @docsy/hugo-gh-installer
 ```
 
 In an npm script, call the command by its name. In a shell, call it through
