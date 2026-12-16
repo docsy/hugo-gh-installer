@@ -9,9 +9,9 @@ hugo-gh-installer --uninstall [-d DIR]
 
 - _`VERS`_ is the Hugo version, as `X.Y.Z`: 0.103.0 or later, the releases whose
   archives are named as today's are.
-- _`DIR`_ is the binary's folder. Without `-d`, that is `node_modules/.bin`
-  under the current folder, which puts `hugo` on the `PATH` of the project's npm
-  scripts.
+- _`DIR`_ is the binary's folder, named with `-d` or, in full, `--dest`. Without
+  the flag, that is `node_modules/.bin` under the current folder, which puts
+  `hugo` on the `PATH` of the project's npm scripts.
 
 The command gets the archive that the release has for the system it runs on, and
 checks it against its SHA-256 in the release's checksums file. It then puts

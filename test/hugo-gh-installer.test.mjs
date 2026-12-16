@@ -94,27 +94,29 @@ test('hugo-gh-installer shows its usage for arguments that it does not take', ()
   }
 });
 
-test('hugo-gh-installer puts Hugo in the folder named by `-d`, and prints its path', (t) => {
-  const cwd = makeFolder(t);
-  const hugo = path.join(cwd, 'some/folder/hugo');
+for (const flag of ['-d', '--dest']) {
+  test(`hugo-gh-installer puts Hugo in the folder named by \`${flag}\`, and prints its path`, (t) => {
+    const cwd = makeFolder(t);
+    const hugo = path.join(cwd, 'some/folder/hugo');
 
-  const installRun = run([version, '-d', 'some/folder'], {
-    cwd,
-    release: makeRelease(t),
+    const installRun = run([version, flag, 'some/folder'], {
+      cwd,
+      release: makeRelease(t),
+    });
+
+    assert.equal(installRun.stderr, '', 'standard error is empty');
+    assert.equal(
+      installRun.stdout,
+      `${hugo}\n`,
+      "standard output is the binary's absolute path",
+    );
+    assert.equal(
+      whatHugoSays(hugo),
+      `stand-in Hugo from ${archiveOfThisSystem}`,
+      "binary is the Hugo of the release's archive",
+    );
   });
-
-  assert.equal(installRun.stderr, '', 'standard error is empty');
-  assert.equal(
-    installRun.stdout,
-    `${hugo}\n`,
-    "standard output is the binary's absolute path",
-  );
-  assert.equal(
-    whatHugoSays(hugo),
-    `stand-in Hugo from ${archiveOfThisSystem}`,
-    "binary is the Hugo of the release's archive",
-  );
-});
+}
 
 test('hugo-gh-installer puts Hugo in `node_modules/.bin` of the current folder by default, in place of an earlier one', (t) => {
   const cwd = makeFolder(t);

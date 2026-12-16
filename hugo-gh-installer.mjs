@@ -8,9 +8,9 @@ import path from 'node:path';
 
 const usage = `Usage: hugo-gh-installer VERS [-d DIR]
        hugo-gh-installer --uninstall [-d DIR]
-  VERS         the Hugo version to install, as X.Y.Z
-  --uninstall  remove Hugo's binary from the folder
-  -d DIR       the binary's folder (default: node_modules/.bin)`;
+  VERS            the Hugo version to install, as X.Y.Z
+  --uninstall     remove Hugo's binary from the folder
+  -d, --dest DIR  the binary's folder (default: node_modules/.bin)`;
 
 const args = process.argv.slice(2);
 const [version = '', flag, dirGiven = 'node_modules/.bin'] = args;
@@ -18,7 +18,9 @@ const uninstall = version === '--uninstall';
 const formIsOk =
   args.length === 1 ||
   // A folder whose name starts with a dash is written as `./-name`.
-  (args.length === 3 && flag === '-d' && /^[^-]/.test(dirGiven));
+  (args.length === 3 &&
+    (flag === '-d' || flag === '--dest') &&
+    /^[^-]/.test(dirGiven));
 if (!formIsOk || !(uninstall || /^\d+\.\d+\.\d+$/.test(version))) {
   console.error(usage);
   process.exit(1);
