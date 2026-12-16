@@ -30,18 +30,17 @@ const onWindows = process.platform === 'win32';
 const binary = onWindows ? 'hugo.exe' : 'hugo';
 
 if (uninstall) {
-  // The folder by its real path, as an install takes it. A folder that is not
-  // there is not made.
-  const folder = fs.existsSync(dirGiven)
-    ? fs.realpathSync.native(dirGiven)
-    : path.resolve(dirGiven);
-  const hugo = path.join(folder, binary);
+  // The folder by its real path, as an install takes it. One that is not there
+  // has no Hugo: no other path stands in for it.
+  const hugo =
+    fs.statSync(dirGiven, { throwIfNoEntry: false }) &&
+    path.join(fs.realpathSync.native(dirGiven), binary);
   // Not `existsSync`, which takes a link to nothing for no Hugo.
-  if (fs.lstatSync(hugo, { throwIfNoEntry: false })) {
+  if (hugo && fs.lstatSync(hugo, { throwIfNoEntry: false })) {
     fs.rmSync(hugo);
     console.log(hugo);
   } else {
-    console.error(`hugo-gh-installer: no Hugo to uninstall from ${folder}`);
+    console.error(`hugo-gh-installer: no Hugo to uninstall from ${dirGiven}`);
   }
   process.exit();
 }

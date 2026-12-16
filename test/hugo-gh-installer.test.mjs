@@ -430,6 +430,30 @@ test('hugo-gh-installer --uninstall removes Hugo from the folder that `-d` names
   );
 });
 
+test('hugo-gh-installer --uninstall removes nothing where the folder that `--dest` names, through a link and `..`, is not there', (t) => {
+  const cwd = makeFolder(t);
+  fs.mkdirSync(path.join(cwd, 'group/src'), { recursive: true });
+  fs.symlinkSync('group/src', path.join(cwd, 'current'));
+  fs.mkdirSync(path.join(cwd, 'out'));
+  fs.writeFileSync(path.join(cwd, 'out/hugo'), 'a Hugo');
+
+  const uninstallRun = run(['--uninstall', '--dest', 'current/../out'], {
+    cwd,
+  });
+
+  assert.equal(uninstallRun.status, 0, 'run succeeds');
+  assert.equal(
+    uninstallRun.stderr,
+    'hugo-gh-installer: no Hugo to uninstall from current/../out\n',
+    'standard error names the folder as given',
+  );
+  assert.deepEqual(
+    fs.readdirSync(path.join(cwd, 'out')),
+    ['hugo'],
+    'folder of that name in the current folder is left alone',
+  );
+});
+
 test('hugo-gh-installer --uninstall removes a `hugo` that is a link to nothing', (t) => {
   const cwd = makeFolder(t);
   const bin = path.join(cwd, 'node_modules/.bin');
@@ -455,7 +479,7 @@ test('hugo-gh-installer --uninstall succeeds where there is no Hugo, and says so
   assert.equal(uninstallRun.stdout, '', 'standard output is empty');
   assert.equal(
     uninstallRun.stderr,
-    `hugo-gh-installer: no Hugo to uninstall from ${path.join(cwd, 'node_modules/.bin')}\n`,
+    'hugo-gh-installer: no Hugo to uninstall from node_modules/.bin\n',
     'standard error says so, and names the folder',
   );
   assert.deepEqual(fs.readdirSync(cwd), [], 'current folder is left empty');
