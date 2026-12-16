@@ -29,10 +29,10 @@ npm install --save-dev --save-exact @docsy/hugo-gh-installer
 ```
 
 In an npm script, call the command by its name. In a shell, call it through
-`npx --no`, by the package's name:
+`npx --no`, by the package's name, where _`ARGS`_ are the arguments above:
 
 ```sh
-npx --no -- @docsy/hugo-gh-installer VERS
+npx --no -- @docsy/hugo-gh-installer ARGS
 ```
 
 With `--no`, npx never installs the package: it runs a copy that is already
