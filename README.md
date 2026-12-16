@@ -4,18 +4,23 @@ Installs a named version of [Hugo][] by fetching it from Hugo's GitHub releases.
 
 ```sh
 hugo-gh-installer VERS [-d DIR]
+hugo-gh-installer --uninstall [-d DIR]
 ```
 
 - _`VERS`_ is the Hugo version, as `X.Y.Z`: 0.103.0 or later, the releases whose
   archives are named as today's are.
-- _`DIR`_ is the folder that gets the binary. Without `-d`, that is
-  `node_modules/.bin` under the current folder, which puts `hugo` on the `PATH`
-  of the project's npm scripts.
+- _`DIR`_ is the binary's folder. Without `-d`, that is `node_modules/.bin`
+  under the current folder, which puts `hugo` on the `PATH` of the project's npm
+  scripts.
 
 The command gets the archive that the release has for the system it runs on, and
 checks it against its SHA-256 in the release's checksums file. It then puts
 Hugo's own binary in the folder, in place of an earlier one, and prints the
 binary's path.
+
+With `--uninstall`, the command removes Hugo's binary from the folder and prints
+its path, or does nothing when there is none. The project's npm scripts then run
+the `hugo` that is on the system's `PATH`.
 
 Add the package to a project as a dev dependency:
 

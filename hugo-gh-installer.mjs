@@ -7,18 +7,33 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const usage = `Usage: hugo-gh-installer VERS [-d DIR]
-  VERS    the Hugo version to install, as X.Y.Z
-  -d DIR  the folder that gets the binary (default: node_modules/.bin)`;
+       hugo-gh-installer --uninstall [-d DIR]
+  VERS         the Hugo version to install, as X.Y.Z
+  --uninstall  remove Hugo's binary from the folder
+  -d DIR       the binary's folder (default: node_modules/.bin)`;
 
 const args = process.argv.slice(2);
 const [version = '', flag, dirGiven = 'node_modules/.bin'] = args;
+const uninstall = version === '--uninstall';
 const formIsOk =
   args.length === 1 ||
   // A folder whose name starts with a dash is written as `./-name`.
   (args.length === 3 && flag === '-d' && /^[^-]/.test(dirGiven));
-if (!formIsOk || !/^\d+\.\d+\.\d+$/.test(version)) {
+if (!formIsOk || !(uninstall || /^\d+\.\d+\.\d+$/.test(version))) {
   console.error(usage);
   process.exit(1);
+}
+
+const onWindows = process.platform === 'win32';
+const binary = onWindows ? 'hugo.exe' : 'hugo';
+
+if (uninstall) {
+  const hugo = path.resolve(dirGiven, binary);
+  if (fs.existsSync(hugo)) {
+    fs.rmSync(hugo);
+    console.log(hugo);
+  }
+  process.exit();
 }
 
 /**
@@ -77,7 +92,6 @@ const sha256Of = new Map(
 
 // A release names a system and an architecture as Go does. On macOS, the
 // universal archive serves a machine whose architecture has none of its own.
-const onWindows = process.platform === 'win32';
 const system = onWindows ? 'windows' : process.platform;
 const arch = process.arch === 'x64' ? 'amd64' : process.arch;
 const wanted = [
@@ -102,7 +116,6 @@ if (sha256 !== sha256Of.get(archive)) {
 // Unpacked beside its place, then renamed into it: Hugo appears there whole,
 // or what was there stays. The folder by its real path, so that every step
 // means the folder that was made, whatever links and `..` the given path has.
-const binary = onWindows ? 'hugo.exe' : 'hugo';
 fs.mkdirSync(dirGiven, { recursive: true });
 const dir = fs.realpathSync.native(dirGiven);
 const workFolder = fs.mkdtempSync(path.join(dir, 'hugo-gh-installer-'));
