@@ -1,0 +1,6 @@
+version: '0.2'
+caseSensitive: true
+words:
+  - docsy
+  - hugo
+  - pkgbuild

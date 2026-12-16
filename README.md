@@ -38,7 +38,7 @@ npx --no -- @docsy/hugo-gh-installer ARGS
 With `--no`, npx never installs the package: it runs a copy that is already
 installed, or the call fails.
 
-The command needs Node.js 24 or later, and the system's `tar`; on macOS,
-`pkgutil`.
+The command needs the system's `tar` (and `pkgutil` on macOS), and the package
+supports Node.js 24 or later.
 
 [Hugo]: https://gohugo.io
