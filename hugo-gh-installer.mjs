@@ -31,7 +31,7 @@ const binary = onWindows ? 'hugo.exe' : 'hugo';
 
 if (uninstall) {
   // The folder by its real path, as an install takes it. One that is not there
-  // has no Hugo: no other path stands in for it.
+  // has no Hugo.
   const hugo =
     fs.statSync(dirGiven, { throwIfNoEntry: false }) &&
     path.join(fs.realpathSync.native(dirGiven), binary);
