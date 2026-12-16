@@ -34,6 +34,10 @@ if (uninstall) {
   if (fs.existsSync(hugo)) {
     fs.rmSync(hugo);
     console.log(hugo);
+  } else {
+    console.error(
+      `hugo-gh-installer: no Hugo to uninstall from ${path.dirname(hugo)}`,
+    );
   }
   process.exit();
 }

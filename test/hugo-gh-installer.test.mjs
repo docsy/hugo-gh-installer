@@ -402,14 +402,18 @@ test('hugo-gh-installer --uninstall removes Hugo from the folder named by `-d`',
   );
 });
 
-test('hugo-gh-installer --uninstall succeeds and prints nothing where there is no Hugo', (t) => {
+test('hugo-gh-installer --uninstall succeeds where there is no Hugo, and says so', (t) => {
   const cwd = makeFolder(t);
 
   const uninstallRun = run(['--uninstall'], { cwd });
 
   assert.equal(uninstallRun.status, 0, 'run succeeds');
   assert.equal(uninstallRun.stdout, '', 'standard output is empty');
-  assert.equal(uninstallRun.stderr, '', 'standard error is empty');
+  assert.equal(
+    uninstallRun.stderr,
+    `hugo-gh-installer: no Hugo to uninstall from ${path.join(cwd, 'node_modules/.bin')}\n`,
+    'standard error says so, and names the folder',
+  );
   assert.deepEqual(fs.readdirSync(cwd), [], 'current folder is left empty');
 });
 

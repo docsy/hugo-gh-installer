@@ -19,8 +19,8 @@ Hugo's own binary in the folder, in place of an earlier one, and prints the
 binary's path.
 
 With `--uninstall`, the command removes Hugo's binary from the folder and prints
-its path, or does nothing when there is none. The project's npm scripts then run
-the `hugo` that is on the system's `PATH`.
+its path. Where the folder has none, it says so on standard error, and succeeds.
+The project's npm scripts then run the `hugo` that is on the system's `PATH`.
 
 Add the package to a project as a dev dependency:
 
