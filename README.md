@@ -20,8 +20,8 @@ binary's path.
 
 With `--uninstall`, the command removes Hugo's binary from the folder and prints
 its path. Where the folder has none, it says so on standard error, and succeeds.
-With none in the default folder, the project's npm scripts run the system's own
-`hugo`, if it has one.
+With none in the default folder, the project's npm scripts run the next `hugo`
+on their `PATH`, if any.
 
 Add the package to a project as a dev dependency:
 
@@ -39,7 +39,7 @@ npx --no -- @docsy/hugo-gh-installer ARGS
 With `--no`, npx never installs the package: it runs a copy that is already
 installed, or the call fails.
 
-The command needs the system's `tar` (and `pkgutil` on macOS), and the package
+An install needs the system's `tar` (and `pkgutil` on macOS), and the package
 supports Node.js 24 or later.
 
 [Hugo]: https://gohugo.io
