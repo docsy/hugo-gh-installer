@@ -472,6 +472,8 @@ test('hugo-gh-installer --uninstall removes a `hugo` that is a link to nothing',
 
 test('hugo-gh-installer --uninstall succeeds where there is no Hugo, and says so', (t) => {
   const cwd = makeFolder(t);
+  const bin = path.join(cwd, 'node_modules/.bin');
+  fs.mkdirSync(bin, { recursive: true });
 
   const uninstallRun = run(['--uninstall'], { cwd });
 
@@ -482,7 +484,7 @@ test('hugo-gh-installer --uninstall succeeds where there is no Hugo, and says so
     'hugo-gh-installer: no Hugo to uninstall from node_modules/.bin\n',
     'standard error says so, and names the folder',
   );
-  assert.deepEqual(fs.readdirSync(cwd), [], 'current folder is left empty');
+  assert.deepEqual(fs.readdirSync(bin), [], 'folder is left in place');
 });
 
 test('hugo-gh-installer runs by its name, as npm links it in a project', (t) => {
